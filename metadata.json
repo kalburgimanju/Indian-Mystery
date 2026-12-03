@@ -1,0 +1,8 @@
+{
+  "name": "Indian Mystery",
+  "description": "A digital portfolio and AI agent builder portal where candidates propose ideas, validate GitHub repositories with automated code audits, earn completion certificates, and publish live demos to a dedicated showcase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

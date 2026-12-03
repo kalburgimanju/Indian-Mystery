@@ -1,0 +1,585 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public builder profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["candidate", "admin"]
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateContact": {
+      "title": "UserPrivateContact",
+      "description": "Isolated PII contact record for a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "IdeaStandardSettings": {
+      "title": "IdeaStandardSettings",
+      "description": "Admin-defined complexity standard for validating candidate AI ideas.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "complexityLevel": {
+          "type": "string",
+          "enum": ["foundational", "intermediate", "advanced", "production_grade"]
+        },
+        "minimumArchitectureDepth": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "requireGithubOrZip": {
+          "type": "boolean"
+        },
+        "requireRecording": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "complexityLevel",
+        "minimumArchitectureDepth",
+        "requireGithubOrZip",
+        "requireRecording",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "AgentIdea": {
+      "title": "AgentIdea",
+      "description": "Candidate AI agent idea proposal with GitHub/ZIP submission, recording, and admin complexity validation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "problemStatement": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2500
+        },
+        "agentArchitecture": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "marketDifferentiators": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "zipFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "driveFileUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "serverZipId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "zipUploadStatus": {
+          "type": "string",
+          "enum": ["none", "uploaded_to_drive", "staged_for_drive"]
+        },
+        "recordingUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "targetComplexityLevel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "complexityValidationStatus": {
+          "type": "string",
+          "enum": ["approved", "rejected"]
+        },
+        "complexityFeedback": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "complexitySuggestions": {
+          "type": "array"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_build", "submitted", "rejected", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "title",
+        "category",
+        "problemStatement",
+        "agentArchitecture",
+        "targetAudience",
+        "marketDifferentiators",
+        "githubUrl",
+        "zipFileName",
+        "driveFileId",
+        "driveFileUrl",
+        "serverZipId",
+        "zipUploadStatus",
+        "recordingUrl",
+        "targetComplexityLevel",
+        "complexityValidationStatus",
+        "complexityFeedback",
+        "complexitySuggestions",
+        "isPublic",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentSubmission": {
+      "title": "AgentSubmission",
+      "description": "Implemented AI agent submission, code/GitHub/ZIP audit feedback, ranking, certification, and showcase metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ideaId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "candidateName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "techStack": {
+          "type": "array"
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "zipFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "driveFileUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "serverZipId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "zipUploadStatus": {
+          "type": "string",
+          "enum": ["none", "uploaded_to_drive", "staged_for_drive"]
+        },
+        "codeSnippet": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "hostedPlatform": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "showcaseSlug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "marketDifferentiators": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "aiAuditStatus": {
+          "type": "string",
+          "enum": ["pending", "verified", "needs_revision", "critical_issues"]
+        },
+        "aiFeedbackSummary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "aiIssues": {
+          "type": "array"
+        },
+        "aiStrengths": {
+          "type": "array"
+        },
+        "aiMarketFitNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "analyzed", "certified", "rejected"]
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "certificateId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isShowcased": {
+          "type": "boolean"
+        },
+        "lastMailedAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "ideaId",
+        "candidateName",
+        "projectTitle",
+        "description",
+        "techStack",
+        "githubUrl",
+        "zipFileName",
+        "driveFileId",
+        "driveFileUrl",
+        "serverZipId",
+        "zipUploadStatus",
+        "codeSnippet",
+        "demoUrl",
+        "videoUrl",
+        "hostedPlatform",
+        "showcaseSlug",
+        "targetAudience",
+        "marketDifferentiators",
+        "aiAuditStatus",
+        "aiFeedbackSummary",
+        "aiIssues",
+        "aiStrengths",
+        "aiMarketFitNote",
+        "status",
+        "rank",
+        "adminNotes",
+        "certificateId",
+        "isShowcased",
+        "lastMailedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubmissionPrivateMeta": {
+      "title": "SubmissionPrivateMeta",
+      "description": "Isolated candidate email for admin rank mail dispatch.",
+      "type": "object",
+      "properties": {
+        "submissionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["submissionId", "authorId", "candidateEmail", "updatedAt"]
+    },
+    "MailDispatch": {
+      "title": "MailDispatch",
+      "description": "Audit log of rank emails dispatched by admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submissionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "candidateName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "projectTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "bodyPreview": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["smtp", "mailto_client"]
+        },
+        "sentByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "submissionId",
+        "recipientEmail",
+        "candidateName",
+        "projectTitle",
+        "rank",
+        "subject",
+        "bodyPreview",
+        "deliveryMethod",
+        "sentByUid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public builder profile without PII."
+    },
+    "/users/{userId}/private/contact": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Isolated user email address readable only by owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role allowlist."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/IdeaStandardSettings" },
+      "description": "Admin-defined complexity standard for validating ideas."
+    },
+    "/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/AgentIdea" },
+      "description": "AI agent ideas submitted by candidates."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/AgentSubmission" },
+      "description": "Candidate implemented AI agent submissions and showcase projects."
+    },
+    "/submissions/{submissionId}/private/meta": {
+      "schema": { "$ref": "#/entities/SubmissionPrivateMeta" },
+      "description": "Private candidate email per submission for admin rank notification."
+    },
+    "/mail_dispatches/{dispatchId}": {
+      "schema": { "$ref": "#/entities/MailDispatch" },
+      "description": "Admin mail dispatch log for submission ranks."
+    }
+  }
+}

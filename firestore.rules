@@ -1,0 +1,389 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection health check endpoint (single fixed document)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'manjunathkhubli85@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 600));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role is string && data.role in ['candidate', 'admin']
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserContact(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.createdAt is timestamp;
+    }
+
+    function isValidIdeaStandardSettings(data, settingId) {
+      return data.keys().hasAll([
+          'id', 'complexityLevel', 'minimumArchitectureDepth',
+          'requireGithubOrZip', 'requireRecording', 'updatedByUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'complexityLevel', 'minimumArchitectureDepth',
+          'requireGithubOrZip', 'requireRecording', 'updatedByUid', 'updatedAt'
+        ])
+        && data.id is string && data.id == settingId && isValidId(data.id)
+        && data.complexityLevel is string && data.complexityLevel in ['foundational', 'intermediate', 'advanced', 'production_grade']
+        && data.minimumArchitectureDepth is string && data.minimumArchitectureDepth.size() >= 5 && data.minimumArchitectureDepth.size() <= 2000
+        && data.requireGithubOrZip is bool
+        && data.requireRecording is bool
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIdea(data, ideaId) {
+      return data.keys().hasAll([
+          'id', 'authorId', 'authorName', 'title', 'category',
+          'problemStatement', 'agentArchitecture', 'targetAudience',
+          'marketDifferentiators', 'githubUrl', 'zipFileName', 'driveFileId',
+          'driveFileUrl', 'serverZipId', 'zipUploadStatus', 'recordingUrl',
+          'targetComplexityLevel', 'complexityValidationStatus', 'complexityFeedback',
+          'complexitySuggestions', 'isPublic', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'title', 'category',
+          'problemStatement', 'agentArchitecture', 'targetAudience',
+          'marketDifferentiators', 'githubUrl', 'zipFileName', 'driveFileId',
+          'driveFileUrl', 'serverZipId', 'zipUploadStatus', 'recordingUrl',
+          'targetComplexityLevel', 'complexityValidationStatus', 'complexityFeedback',
+          'complexitySuggestions', 'isPublic', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == ideaId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.problemStatement is string && data.problemStatement.size() >= 10 && data.problemStatement.size() <= 2500
+        && data.agentArchitecture is string && data.agentArchitecture.size() >= 10 && data.agentArchitecture.size() <= 3000
+        && data.targetAudience is string && data.targetAudience.size() >= 5 && data.targetAudience.size() <= 1000
+        && data.marketDifferentiators is string && data.marketDifferentiators.size() >= 5 && data.marketDifferentiators.size() <= 1500
+        && data.githubUrl is string && data.githubUrl.size() <= 500
+        && (data.githubUrl == '' || data.githubUrl.matches('^https://github\\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(/.*)?$'))
+        && data.zipFileName is string && data.zipFileName.size() <= 200
+        && data.driveFileId is string && data.driveFileId.size() <= 160
+        && data.driveFileUrl is string && data.driveFileUrl.size() <= 500
+        && data.serverZipId is string && data.serverZipId.size() <= 128
+        && data.zipUploadStatus is string && data.zipUploadStatus in ['none', 'uploaded_to_drive', 'staged_for_drive']
+        && data.recordingUrl is string && data.recordingUrl.size() <= 500
+        && data.targetComplexityLevel is string && data.targetComplexityLevel.size() <= 60
+        && data.complexityValidationStatus is string && data.complexityValidationStatus in ['approved', 'rejected']
+        && data.complexityFeedback is string && data.complexityFeedback.size() <= 3000
+        && isValidStringList(data.complexitySuggestions, 15)
+        && data.isPublic is bool
+        && data.status is string && data.status in ['open', 'in_build', 'submitted', 'rejected', 'archived']
+        && (data.status != 'rejected' || data.isPublic == false)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id', 'authorId', 'ideaId', 'candidateName', 'projectTitle', 'description',
+          'techStack', 'githubUrl', 'zipFileName', 'driveFileId', 'driveFileUrl',
+          'serverZipId', 'zipUploadStatus', 'codeSnippet', 'demoUrl', 'videoUrl',
+          'hostedPlatform', 'showcaseSlug', 'targetAudience', 'marketDifferentiators',
+          'aiAuditStatus', 'aiFeedbackSummary', 'aiIssues', 'aiStrengths',
+          'aiMarketFitNote', 'status', 'rank', 'adminNotes', 'certificateId',
+          'isShowcased', 'lastMailedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'ideaId', 'candidateName', 'projectTitle', 'description',
+          'techStack', 'githubUrl', 'zipFileName', 'driveFileId', 'driveFileUrl',
+          'serverZipId', 'zipUploadStatus', 'codeSnippet', 'demoUrl', 'videoUrl',
+          'hostedPlatform', 'showcaseSlug', 'targetAudience', 'marketDifferentiators',
+          'aiAuditStatus', 'aiFeedbackSummary', 'aiIssues', 'aiStrengths',
+          'aiMarketFitNote', 'status', 'rank', 'adminNotes', 'certificateId',
+          'isShowcased', 'lastMailedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == submissionId && isValidId(data.id)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.ideaId is string && data.ideaId.size() <= 128
+        && data.candidateName is string && data.candidateName.size() >= 1 && data.candidateName.size() <= 120
+        && data.projectTitle is string && data.projectTitle.size() >= 3 && data.projectTitle.size() <= 160
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 4000
+        && isValidStringList(data.techStack, 15)
+        && data.githubUrl is string && data.githubUrl.size() <= 500
+        && (data.githubUrl == '' || data.githubUrl.matches('^https://github\\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+(/.*)?$'))
+        && data.zipFileName is string && data.zipFileName.size() <= 200
+        && data.driveFileId is string && data.driveFileId.size() <= 160
+        && data.driveFileUrl is string && data.driveFileUrl.size() <= 500
+        && data.serverZipId is string && data.serverZipId.size() <= 128
+        && data.zipUploadStatus is string && data.zipUploadStatus in ['none', 'uploaded_to_drive', 'staged_for_drive']
+        && (data.githubUrl.size() > 0 || data.zipFileName.size() > 0 || data.codeSnippet.size() > 0)
+        && data.codeSnippet is string && data.codeSnippet.size() <= 20000
+        && data.demoUrl is string && data.demoUrl.size() <= 500
+        && data.videoUrl is string && data.videoUrl.size() <= 500
+        && data.hostedPlatform is string && data.hostedPlatform.size() <= 160
+        && data.showcaseSlug is string && data.showcaseSlug.size() >= 3 && data.showcaseSlug.size() <= 140
+        && data.showcaseSlug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.targetAudience is string && data.targetAudience.size() <= 1000
+        && data.marketDifferentiators is string && data.marketDifferentiators.size() <= 1500
+        && data.aiAuditStatus is string && data.aiAuditStatus in ['pending', 'verified', 'needs_revision', 'critical_issues']
+        && data.aiFeedbackSummary is string && data.aiFeedbackSummary.size() <= 4000
+        && isValidStringList(data.aiIssues, 20)
+        && isValidStringList(data.aiStrengths, 15)
+        && data.aiMarketFitNote is string && data.aiMarketFitNote.size() <= 2000
+        && data.status is string && data.status in ['draft', 'analyzed', 'certified', 'rejected']
+        && data.rank is int && data.rank >= 0 && data.rank <= 9999
+        && data.adminNotes is string && data.adminNotes.size() <= 2000
+        && data.certificateId is string && data.certificateId.size() <= 120
+        && data.isShowcased is bool
+        && data.lastMailedAt is string && data.lastMailedAt.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmissionPrivateMeta(data, submissionId) {
+      return data.keys().hasAll(['submissionId', 'authorId', 'candidateEmail', 'updatedAt'])
+        && data.keys().hasOnly(['submissionId', 'authorId', 'candidateEmail', 'updatedAt'])
+        && data.submissionId is string && data.submissionId == submissionId && isValidId(data.submissionId)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.candidateEmail is string && data.candidateEmail.size() >= 3 && data.candidateEmail.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMailDispatch(data, dispatchId) {
+      return data.keys().hasAll([
+          'id', 'submissionId', 'recipientEmail', 'candidateName', 'projectTitle',
+          'rank', 'subject', 'bodyPreview', 'deliveryMethod', 'sentByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'submissionId', 'recipientEmail', 'candidateName', 'projectTitle',
+          'rank', 'subject', 'bodyPreview', 'deliveryMethod', 'sentByUid', 'createdAt'
+        ])
+        && data.id is string && data.id == dispatchId && isValidId(data.id)
+        && data.submissionId is string && isValidId(data.submissionId)
+        && data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 254
+        && data.candidateName is string && data.candidateName.size() >= 1 && data.candidateName.size() <= 120
+        && data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 160
+        && data.rank is int && data.rank >= 0 && data.rank <= 9999
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 240
+        && data.bodyPreview is string && data.bodyPreview.size() >= 1 && data.bodyPreview.size() <= 4000
+        && data.deliveryMethod is string && data.deliveryMethod in ['smtp', 'mailto_client']
+        && data.sentByUid is string && isValidId(data.sentByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'candidate' || isAdmin());
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'updatedAt']))
+        );
+
+      match /private/contact {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+          && isValidUserContact(incoming(), userId)
+          && incoming().updatedAt == request.time;
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isAdmin()
+        && isValidAdminRecord(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'idea_standards';
+      allow create, update: if isValidId(settingId) && settingId == 'idea_standards' && isAdmin()
+        && isValidIdeaStandardSettings(incoming(), settingId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+    }
+
+    match /ideas/{ideaId} {
+      allow get: if isValidId(ideaId) && (
+        existing().isPublic == true ||
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (
+        resource.data.isPublic == true ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid) ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(ideaId) && isVerifiedUser()
+        && isValidIdea(incoming(), ideaId)
+        && incoming().authorId == request.auth.uid
+        && incoming().status in ['open', 'rejected']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ideaId) && isVerifiedUser()
+        && isValidIdea(incoming(), ideaId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid &&
+            existing().status != 'archived' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'problemStatement', 'agentArchitecture',
+              'targetAudience', 'marketDifferentiators', 'githubUrl', 'zipFileName',
+              'driveFileId', 'driveFileUrl', 'serverZipId', 'zipUploadStatus',
+              'recordingUrl', 'targetComplexityLevel', 'complexityValidationStatus',
+              'complexityFeedback', 'complexitySuggestions', 'isPublic', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(ideaId) && isVerifiedUser() && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (
+        existing().isShowcased == true ||
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (
+        resource.data.isShowcased == true ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid) ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(submissionId) && isVerifiedUser()
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().authorId == request.auth.uid
+        && incoming().rank == 0
+        && incoming().adminNotes == ''
+        && incoming().lastMailedAt == ''
+        && incoming().status in ['draft', 'analyzed', 'certified', 'rejected']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(submissionId) && isVerifiedUser()
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid &&
+            (existing().status != 'certified' || incoming().status == 'certified') &&
+            incoming().rank == existing().rank &&
+            incoming().adminNotes == existing().adminNotes &&
+            incoming().lastMailedAt == existing().lastMailedAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ideaId', 'candidateName', 'projectTitle', 'description',
+              'techStack', 'githubUrl', 'zipFileName', 'driveFileId',
+              'driveFileUrl', 'serverZipId', 'zipUploadStatus', 'codeSnippet',
+              'demoUrl', 'videoUrl', 'hostedPlatform', 'showcaseSlug',
+              'targetAudience', 'marketDifferentiators', 'aiAuditStatus',
+              'aiFeedbackSummary', 'aiIssues', 'aiStrengths', 'aiMarketFitNote',
+              'status', 'certificateId', 'isShowcased', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(submissionId) && isVerifiedUser() && (existing().authorId == request.auth.uid || isAdmin());
+
+      match /private/meta {
+        allow get: if isValidId(submissionId) && (
+          isAdmin() ||
+          (isSignedIn() && get(/databases/$(database)/documents/submissions/$(submissionId)).data.authorId == request.auth.uid)
+        );
+        allow create, update: if isValidId(submissionId) && isVerifiedUser()
+          && isValidSubmissionPrivateMeta(incoming(), submissionId)
+          && incoming().authorId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/submissions/$(submissionId))
+          && get(/databases/$(database)/documents/submissions/$(submissionId)).data.authorId == request.auth.uid;
+      }
+    }
+
+    match /mail_dispatches/{dispatchId} {
+      allow get: if isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(dispatchId) && isAdmin()
+        && isValidMailDispatch(incoming(), dispatchId)
+        && incoming().sentByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/submissions/$(incoming().submissionId));
+    }
+  }
+}
