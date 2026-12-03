@@ -302,7 +302,7 @@ function IndianMysteryContent() {
   const navLinks: Array<{ id: ActiveRoute; label: string }> = React.useMemo(() => {
     if (activeRole === "admin") {
       return [
-        { id: "home", label: "Home / Dashboard" },
+        { id: "home", label: "Home" },
         { id: "ideas", label: "Ideas" },
         { id: "articles", label: "Articles" },
         { id: "candidate", label: "Candidate" },
@@ -313,7 +313,7 @@ function IndianMysteryContent() {
     }
     if (activeRole === "company") {
       return [
-        { id: "home", label: "Home / Dashboard" },
+        { id: "home", label: "Home" },
         { id: "career", label: "Career & HR Hub" },
         { id: "articles", label: "Articles" },
         { id: "showcase", label: "Showcase" },
@@ -322,7 +322,7 @@ function IndianMysteryContent() {
     // Candidates and default visitors do NOT see standalone Candidate or Showcase links;
     // they open Candidate Workspace and Hosted Showcase from inside Home / Dashboard.
     return [
-      { id: "home", label: "Home / Dashboard" },
+      { id: "home", label: "Home" },
       { id: "ideas", label: "Ideas" },
       { id: "articles", label: "Articles" },
       { id: "career", label: "Career" },
@@ -522,7 +522,7 @@ function IndianMysteryContent() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                 <div>
                   <p className="text-xs font-mono text-[#1D4ED8]">
-                    Home / Dashboard · Role Workspace
+                    Home  · Role Workspace
                   </p>
                   <h2 className="text-xl md:text-2xl font-semibold text-[#111318] tracking-tight mt-0.5">
                     {activeRole === "company"
